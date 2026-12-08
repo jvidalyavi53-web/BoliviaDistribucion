@@ -1,0 +1,15 @@
+{
+  // Atajos a scripts/bd.py (Terminal > Ejecutar tarea). Mismos comandos que el Makefile y bd.ps1.
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Cluster: levantar", "type": "shell", "command": ".\\bd.ps1 arriba", "problemMatcher": [] },
+    { "label": "Cluster: cargar datos", "type": "shell", "command": ".\\bd.ps1 datos", "problemMatcher": [] },
+    { "label": "Cluster: verificar", "type": "shell", "command": ".\\bd.ps1 verificar", "problemMatcher": [] },
+    { "label": "Cluster: estado", "type": "shell", "command": ".\\bd.ps1 estado", "problemMatcher": [] },
+    { "label": "Cluster: restablecer (limpio + datos)", "type": "shell", "command": ".\\bd.ps1 restablecer", "problemMatcher": [] },
+    { "label": "Cluster: recuperar nodos", "type": "shell", "command": ".\\bd.ps1 recuperar", "problemMatcher": [] },
+    { "label": "Pruebas: completas (regenera evidencias)", "type": "shell", "command": ".\\bd.ps1 pruebas-completas", "problemMatcher": [] },
+    { "label": "Pruebas: API", "type": "shell", "command": ".\\bd.ps1 pruebas-api", "problemMatcher": [] },
+    { "label": "Web: lint", "type": "shell", "command": "npm run lint", "options": { "cwd": "${workspaceFolder}/web" }, "problemMatcher": ["$eslint-stylish"] }
+  ]
+}

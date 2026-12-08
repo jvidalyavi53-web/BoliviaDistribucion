@@ -1,0 +1,36 @@
+# Secretos
+.env
+*.pem
+*.key
+
+# Entornos y dependencias
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+web/.next/
+web/out/
+
+# Datos generados (se regeneran con semilla fija)
+datos/*.csv
+datos/**/*.csv
+datos/estres/
+
+# Salidas temporales
+*.log
+~$*.docx
+.DS_Store
+Thumbs.db
+
+# Usuarios de la API: hashes y claves en texto (se generan con api/crear_usuarios.py)
+api/usuarios.json
+api/credenciales.json
+
+# Salidas de Playwright (capturas temporales)
+.playwright-mcp/
+
+# Entregables (informe, figuras y evidencias de las pruebas): viven fuera del repositorio, en
+# ../BoliviaDistribucion-entregables; en el servidor, en .entregables/ (BD_ENTREGABLES)
+informe/
+.entregables/

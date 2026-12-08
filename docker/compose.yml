@@ -1,0 +1,189 @@
+# BoliviaDistribucion - SGBDD de 6 nodos PostgreSQL 16
+# Uso (desde la raiz del proyecto):
+#   docker compose -f docker/compose.yml --env-file .env up -d
+# o bien: python scripts/bd.py arriba
+#
+# Puertos del host 5441..5446 (el 5432 suele estar ocupado por un PostgreSQL local).
+# En produccion (compose.prod.yml) los nodos no publican puertos.
+
+name: boliviadistribucion
+
+x-comando-nodo: &comando-nodo
+  - postgres
+  - -c
+  - wal_level=logical
+  - -c
+  - max_prepared_transactions=64
+  - -c
+  - max_connections=200
+  - -c
+  - max_wal_senders=20
+  - -c
+  - max_replication_slots=20
+  - -c
+  - max_logical_replication_workers=10
+  - -c
+  - max_worker_processes=16
+  - -c
+  - password_encryption=scram-sha-256
+  - -c
+  - shared_buffers=128MB
+  - -c
+  - timezone=America/La_Paz
+  - -c
+  - log_timezone=America/La_Paz
+  - -c
+  - max_slot_wal_keep_size=1GB
+
+x-entorno-nodo: &entorno-nodo
+  POSTGRES_USER: admin_nodo
+  POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?Falta PG_ADMIN_PASSWORD en .env}
+  CLAVE_APP_RW: ${CLAVE_APP_RW:?Falta CLAVE_APP_RW}
+  CLAVE_FDW_LECTOR: ${CLAVE_FDW_LECTOR:?Falta CLAVE_FDW_LECTOR}
+  CLAVE_APP_2PC: ${CLAVE_APP_2PC:?Falta CLAVE_APP_2PC}
+  CLAVE_REPL: ${CLAVE_REPL:?Falta CLAVE_REPL}
+  TZ: America/La_Paz
+
+x-nodo: &nodo
+  image: postgres:16
+  restart: unless-stopped
+  command: *comando-nodo
+  networks: [red_bd]
+  stop_grace_period: 20s
+
+services:
+  nodo1:
+    <<: *nodo
+    container_name: bd_nodo1
+    hostname: nodo1
+    networks: { red_bd: { ipv4_address: 172.30.0.11 } }
+    environment: { <<: *entorno-nodo, POSTGRES_DB: nodo1, NODO_ID: "1" }
+    volumes: [ "pgdata1:/var/lib/postgresql/data", "../sql:/sql:ro", "./init:/docker-entrypoint-initdb.d:ro" ]
+    ports: [ "5441:5432" ]
+    healthcheck: &salud
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -U admin_nodo -d $${POSTGRES_DB} && PGPASSWORD=$${POSTGRES_PASSWORD} psql -h 127.0.0.1 -U admin_nodo -d $${POSTGRES_DB} -tAc 'select 1 from config_nodo' | grep -q 1" ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  nodo2:
+    <<: *nodo
+    container_name: bd_nodo2
+    hostname: nodo2
+    networks: { red_bd: { ipv4_address: 172.30.0.12 } }
+    environment: { <<: *entorno-nodo, POSTGRES_DB: nodo2, NODO_ID: "2" }
+    volumes: [ "pgdata2:/var/lib/postgresql/data", "../sql:/sql:ro", "./init:/docker-entrypoint-initdb.d:ro" ]
+    ports: [ "5442:5432" ]
+    healthcheck: *salud
+
+  nodo3:
+    <<: *nodo
+    container_name: bd_nodo3
+    hostname: nodo3
+    networks: { red_bd: { ipv4_address: 172.30.0.13 } }
+    environment: { <<: *entorno-nodo, POSTGRES_DB: nodo3, NODO_ID: "3" }
+    volumes: [ "pgdata3:/var/lib/postgresql/data", "../sql:/sql:ro", "./init:/docker-entrypoint-initdb.d:ro" ]
+    ports: [ "5443:5432" ]
+    healthcheck: *salud
+
+  nodo4:
+    <<: *nodo
+    container_name: bd_nodo4
+    hostname: nodo4
+    networks: { red_bd: { ipv4_address: 172.30.0.14 } }
+    environment: { <<: *entorno-nodo, POSTGRES_DB: nodo4, NODO_ID: "4" }
+    volumes: [ "pgdata4:/var/lib/postgresql/data", "../sql:/sql:ro", "./init:/docker-entrypoint-initdb.d:ro" ]
+    ports: [ "5444:5432" ]
+    healthcheck: *salud
+
+  nodo5:
+    <<: *nodo
+    container_name: bd_nodo5
+    hostname: nodo5
+    networks: { red_bd: { ipv4_address: 172.30.0.15 } }
+    environment: { <<: *entorno-nodo, POSTGRES_DB: nodo5, NODO_ID: "5" }
+    volumes: [ "pgdata5:/var/lib/postgresql/data", "../sql:/sql:ro", "./init:/docker-entrypoint-initdb.d:ro" ]
+    ports: [ "5445:5432" ]
+    healthcheck: *salud
+
+  nodo6:
+    <<: *nodo
+    container_name: bd_nodo6
+    hostname: nodo6
+    networks: { red_bd: { ipv4_address: 172.30.0.16 } }
+    environment: { <<: *entorno-nodo, POSTGRES_DB: nodo6, NODO_ID: "6" }
+    volumes: [ "pgdata6:/var/lib/postgresql/data", "../sql:/sql:ro", "./init:/docker-entrypoint-initdb.d:ro" ]
+    ports: [ "5446:5432" ]
+    healthcheck: *salud
+
+  # Linea base CENTRALIZADA, solo para la prueba de estres comparativa: un unico
+  # servidor con los 9 departamentos, sin FDW ni replicacion ni 2PC.
+  # No arranca con "up"; se levanta con: --profile linea-base up -d central
+  central:
+    <<: *nodo
+    container_name: bd_central
+    hostname: central
+    profiles: [ "linea-base" ]
+    environment: { <<: *entorno-nodo, POSTGRES_DB: central, NODO_ID: "0" }
+    volumes: [ "pgdata0:/var/lib/postgresql/data", "../sql:/sql:ro", "./init:/docker-entrypoint-initdb.d:ro" ]
+    ports: [ "5440:5432" ]
+    healthcheck: *salud
+
+  # Servicio de una sola ejecucion: crea las suscripciones del catalogo (N2..N6 -> N1)
+  # cuando los 6 nodos estan sanos. Es idempotente.
+  configurador:
+    image: postgres:16
+    container_name: bd_configurador
+    restart: "no"
+    networks: [red_bd]
+    environment:
+      PGUSER: admin_nodo
+      PGPASSWORD: ${PG_ADMIN_PASSWORD}
+      CLAVE_REPL: ${CLAVE_REPL}
+    volumes: [ "../sql:/sql:ro", "./scripts:/scripts:ro" ]
+    entrypoint: [ "bash", "/scripts/configurar_cluster.sh" ]
+    depends_on:
+      nodo1: { condition: service_healthy }
+      nodo2: { condition: service_healthy }
+      nodo3: { condition: service_healthy }
+      nodo4: { condition: service_healthy }
+      nodo5: { condition: service_healthy }
+      nodo6: { condition: service_healthy }
+
+  # Detector de fallos (latidos cada LATIDO_SEG) y recuperador 2PC (cada INTERVALO_SEG):
+  # resuelve transacciones preparadas huerfanas consultando la decision del coordinador,
+  # completa confirmaciones pendientes y envia la auditoria a La Paz cuando hay conexion.
+  recuperador:
+    image: postgres:16
+    container_name: bd_recuperador
+    restart: unless-stopped
+    networks: [red_bd]
+    environment:
+      PGUSER: admin_nodo
+      PGPASSWORD: ${PG_ADMIN_PASSWORD}
+      INTERVALO_SEG: "5"
+      LATIDO_SEG: "2"
+      TZ: America/La_Paz
+    volumes: [ "./scripts:/scripts:ro" ]
+    entrypoint: [ "bash", "/scripts/recuperador.sh" ]
+    depends_on:
+      configurador: { condition: service_completed_successfully }
+
+networks:
+  red_bd:
+    name: bd_red_wan
+    # IP fija por nodo (172.30.0.11..16); los servicios auxiliares toman IP del rango dinamico
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25
+
+volumes:
+  pgdata0: {}
+  pgdata1: {}
+  pgdata2: {}
+  pgdata3: {}
+  pgdata4: {}
+  pgdata5: {}
+  pgdata6: {}

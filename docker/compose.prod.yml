@@ -1,0 +1,54 @@
+# Produccion (servidor con Docker). Se aplica ENCIMA de compose.yml:
+#   docker compose -f docker/compose.yml -f docker/compose.prod.yml --env-file .env up -d --build
+#
+# Diferencias con el entorno local:
+#   - Los 6 nodos NO publican puertos: solo son accesibles dentro de la red Docker.
+#   - La API corre en un contenedor (api/Dockerfile) y llega a los nodos por nombre (nodo1..nodo6).
+#   - Caddy es la unica puerta a internet (80/443) y obtiene el certificado HTTPS solo.
+#   - El modo demostracion (detener contenedores desde la web) queda apagado.
+# Variable adicional obligatoria en .env: DOMINIO_API (por ejemplo api.midominio.bo).
+
+services:
+  nodo1: { ports: !reset [] }
+  nodo2: { ports: !reset [] }
+  nodo3: { ports: !reset [] }
+  nodo4: { ports: !reset [] }
+  nodo5: { ports: !reset [] }
+  nodo6: { ports: !reset [] }
+
+  api:
+    build: { context: ../api }
+    image: boliviadistribucion-api
+    container_name: bd_api
+    restart: unless-stopped
+    networks: [red_bd]
+    environment:
+      BD_PATRON_NODO: "nodo{n}:5432"
+      CLAVE_APP_RW: ${CLAVE_APP_RW:?Falta CLAVE_APP_RW}
+      JWT_SECRETO: ${JWT_SECRETO:?Falta JWT_SECRETO}
+      API_ORIGENES_CORS: ${API_ORIGENES_CORS:?Falta API_ORIGENES_CORS (URL de la web en Vercel)}
+      MODO_DEMO: "false"
+      TZ: America/La_Paz
+    # Usuarios y sus claves (una por usuario) persisten entre reinicios y actualizaciones de la API
+    volumes: [ "api_datos:/srv/datos" ]
+    depends_on:
+      configurador: { condition: service_completed_successfully }
+
+  caddy:
+    image: caddy:2
+    container_name: bd_caddy
+    restart: unless-stopped
+    ports: [ "80:80", "443:443" ]
+    environment:
+      DOMINIO_API: ${DOMINIO_API:?Falta DOMINIO_API en .env}
+    volumes:
+      - "./Caddyfile:/etc/caddy/Caddyfile:ro"
+      - "caddy_datos:/data"
+      - "caddy_config:/config"
+    networks: [red_bd]
+    depends_on: [ api ]
+
+volumes:
+  api_datos: {}
+  caddy_datos: {}
+  caddy_config: {}

@@ -1,0 +1,41 @@
+{
+  // Formato comun del proyecto (coincide con .gitattributes: LF)
+  "files.eol": "\n",
+  "files.encoding": "utf8",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "web/.next": true,
+    "web/tsconfig.tsbuildinfo": true,
+    ".playwright-mcp": true
+  },
+
+  // Python: entorno del proyecto, rutas de importacion y pruebas de la API
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.analysis.extraPaths": ["api", "scripts"],
+  "python.testing.pytestEnabled": true,
+  "python.testing.unittestEnabled": false,
+  "python.testing.cwd": "${workspaceFolder}/api",
+  "python.testing.pytestArgs": ["tests"],
+
+  // Docker Compose: etiquetas de fusion de archivos (!reset, !override) del estandar Compose
+  "yaml.customTags": ["!reset sequence", "!reset mapping", "!reset scalar", "!override sequence", "!override mapping"],
+
+  // Web
+  "eslint.workingDirectories": ["web"],
+  "typescript.tsdk": "web/node_modules/typescript/lib",
+
+  "[sql]": { "editor.tabSize": 2 },
+
+  // Conexiones a los 6 nodos para SQLTools (la clave se pide al conectar; nunca se guarda aqui)
+  "sqltools.connections": [
+    { "name": "N1 La Paz", "driver": "PostgreSQL", "server": "localhost", "port": 5441, "database": "nodo1", "username": "admin_nodo", "askForPassword": true },
+    { "name": "N2 Santa Cruz", "driver": "PostgreSQL", "server": "localhost", "port": 5442, "database": "nodo2", "username": "admin_nodo", "askForPassword": true },
+    { "name": "N3 Cochabamba", "driver": "PostgreSQL", "server": "localhost", "port": 5443, "database": "nodo3", "username": "admin_nodo", "askForPassword": true },
+    { "name": "N4 Tarija", "driver": "PostgreSQL", "server": "localhost", "port": 5444, "database": "nodo4", "username": "admin_nodo", "askForPassword": true },
+    { "name": "N5 Oruro", "driver": "PostgreSQL", "server": "localhost", "port": 5445, "database": "nodo5", "username": "admin_nodo", "askForPassword": true },
+    { "name": "N6 Beni", "driver": "PostgreSQL", "server": "localhost", "port": 5446, "database": "nodo6", "username": "admin_nodo", "askForPassword": true }
+  ]
+}
