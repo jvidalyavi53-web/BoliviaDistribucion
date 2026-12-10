@@ -165,5 +165,5 @@ class Evidencia:
         self.p(f"RESULTADO: {'TODAS LAS VERIFICACIONES PASARON' if self.ok else 'HAY VERIFICACIONES FALLIDAS'}")
         self.ruta.parent.mkdir(parents=True, exist_ok=True)
         self.ruta.write_text("\n".join(self.lineas) + "\n", encoding="utf-8")
-        print(f"Evidencia guardada en {self.ruta.relative_to(RAIZ)}")
+        print(f"Evidencia guardada en {self.ruta}")
         return self.ruta

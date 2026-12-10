@@ -32,7 +32,7 @@ from dotenv import load_dotenv
 RAIZ = Path(__file__).resolve().parents[1]
 load_dotenv(RAIZ / ".env")
 DEPTOS = [("LP", 1, "La Paz"), ("SC", 2, "Santa Cruz"), ("CB", 3, "Cochabamba"), ("TJ", 4, "Tarija"),
-          ("CH", 5, "Chuquisaca"), ("OR", 6, "Oruro"), ("PO", 7, "Potosi"), ("BE", 8, "Beni"), ("PA", 9, "Pando")]
+          ("CH", 5, "Chuquisaca"), ("OR", 6, "Oruro"), ("PO", 7, "Potosí"), ("BE", 8, "Beni"), ("PA", 9, "Pando")]
 # Sin caracteres que se confunden al leerlos o dictarlos (0/O, 1/l/I)
 ALFABETO = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -41,7 +41,7 @@ def plantilla() -> list[dict]:
     usuarios = [
         {"usuario": "admin", "nombre": "Administrador del sistema", "rol": "admin", "departamento": None, "id_empleado": 0},
         {"usuario": "gerente", "nombre": "Gerencia nacional", "rol": "gerente_nacional", "departamento": None, "id_empleado": 0},
-        {"usuario": "auditor", "nombre": "Auditoria", "rol": "auditor", "departamento": None, "id_empleado": 0},
+        {"usuario": "auditor", "nombre": "Auditoría", "rol": "auditor", "departamento": None, "id_empleado": 0},
     ]
     for cod, num, nombre in DEPTOS:
         usuarios.append({"usuario": f"jefe.{cod.lower()}", "nombre": f"Jefe de sucursal {nombre}",
@@ -86,8 +86,16 @@ def main() -> int:
             return 1
         renovar = a.regenerar or nombres
     if not renovar:
-        print(f"Los {len(nombres)} usuarios ya existen en {destino}; no se cambio ninguna clave "
-              "(use --regenerar para generar claves nuevas)")
+        # Sin claves nuevas: solo se sincronizan los datos visibles (nombre, rol, sede) con la plantilla,
+        # conservando cada hash. Asi una correccion de un nombre llega tambien a usuarios ya creados.
+        actualizados = [{**u, "hash": existentes[u["usuario"]]["hash"]} for u in plantilla()]
+        cambios = [u["usuario"] for u in actualizados
+                   if {k: v for k, v in existentes[u["usuario"]].items() if k != "hash"} != {k: v for k, v in u.items() if k != "hash"}]
+        if cambios:
+            escribir_privado(destino, json.dumps(actualizados, indent=2, ensure_ascii=False) + "\n")
+        print(f"Los {len(nombres)} usuarios ya existen en {destino}; no se cambio ninguna clave"
+              + (f"; datos visibles actualizados: {', '.join(cambios)}" if cambios else "")
+              + " (use --regenerar para generar claves nuevas)")
         return 0
 
     usuarios = []

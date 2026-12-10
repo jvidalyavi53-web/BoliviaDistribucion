@@ -25,7 +25,7 @@ def main() -> int:
                   "Cluster real de 6 nodos; usuarios de demostracion (api/crear_usuarios.py).\n" + "=" * 78 + "\n")
     pie = "-" * 78 + "\nRESULTADO: " + ("TODAS LAS PRUEBAS PASARON" if r.returncode == 0 else "HAY PRUEBAS FALLIDAS") + "\n"
     destino.write_bytes((encabezado + salida.replace("\r\n", "\n") + pie).encode("utf-8"))
-    print(f"Evidencia guardada en {destino.relative_to(RAIZ)}")
+    print(f"Evidencia guardada en {destino}")
     return r.returncode
 
 

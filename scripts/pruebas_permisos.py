@@ -60,6 +60,14 @@ ACCIONES = [
 ]
 
 
+def codigos_resumen(codigos: list[int]) -> str:
+    """[200, 200, 401] -> '200 x2, 401 x1' (en orden de aparicion)."""
+    vistos: dict[int, int] = {}
+    for c in codigos:
+        vistos[c] = vistos.get(c, 0) + 1
+    return ", ".join(f"{c} x{n}" for c, n in vistos.items())
+
+
 def main() -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(errors="replace")
@@ -183,11 +191,18 @@ def main() -> int:
         atacante = TestClient(app, client=("203.0.113.7", 40000))
         codigos = [atacante.post("/api/auth/login", json={"usuario": "admin", "clave": f"intento-{i:03d}"}).status_code
                    for i in range(12)]
+        # Una misma red (aula, laboratorio) con muchos inicios de sesion correctos no debe bloquearse
+        aula = TestClient(app, client=("203.0.113.8", 40000))
+        correctos = [aula.post("/api/auth/login", json={"usuario": u, "clave": claves[u]}).status_code
+                     for u in (usuarios * 2)[:15]]
     finally:
         middleware.config = original
     ev.p(f"  Codigos de 12 intentos con claves falsas desde una misma IP: {codigos}")
     ev.check(codigos[:10] == [401] * 10 and codigos[10:] == [429, 429],
              "Los 10 primeros intentos fallan con 401 y desde el 11 la API bloquea con 429 durante un minuto")
+    ev.p(f"  Codigos de 15 inicios de sesion correctos seguidos desde otra IP: {codigos_resumen(correctos)}")
+    ev.check(correctos == [200] * 15,
+             "Solo cuentan los intentos fallidos: 15 inicios de sesion correctos seguidos desde una misma IP no se bloquean")
     ev.guardar()
     return 0 if ev.ok else 1
 

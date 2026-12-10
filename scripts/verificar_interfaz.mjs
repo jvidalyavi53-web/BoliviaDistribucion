@@ -16,6 +16,8 @@ const WEB = "http://localhost:3000";
 const ENTREGABLES = process.env.BD_ENTREGABLES || path.join(RAIZ, "..", "BoliviaDistribucion-entregables");
 const CAPTURAS = path.join(ENTREGABLES, "figuras", "capturas");
 const EVIDENCIA = path.join(ENTREGABLES, "resultados", "fase4", "03_interfaz_por_rol.txt");
+fs.mkdirSync(CAPTURAS, { recursive: true });
+fs.mkdirSync(path.dirname(EVIDENCIA), { recursive: true });
 const claves = JSON.parse(fs.readFileSync(path.join(RAIZ, "api/credenciales.json"), "utf8"));
 
 const lineas = [];
